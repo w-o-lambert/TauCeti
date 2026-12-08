@@ -9,18 +9,19 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Analysis.Matrix.Jacobi.Moments
 public import TauCeti.Probability.Distributions.Chi.Basic
-public import TauCeti.Probability.RandomMatrices.HermiteBeta.Basic
+public import TauCeti.Probability.RandomMatrices.HermiteBeta.Measure
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Matrix.Jacobi.Jacobian
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Topology.Order.FiniteFamily
 
 /-!
 # The Dumitriu–Edelman tridiagonal model and the Mehta–Selberg integral
 
 For any `β > 0` and `n : ℕ`, the `(n + 1) × (n + 1)` Dumitriu–Edelman Hermite beta matrix is the
-symmetric tridiagonal Jacobi matrix `TauCeti.jacobiMatrix a b` with independent `N(0, 2)` diagonal
+symmetric tridiagonal Jacobi matrix `TauCeti.symmJacobi a b` with independent `N(0, 2)` diagonal
 entries `a i` and independent `χ_{β (n - k)}` subdiagonal entries `b k` (`k : Fin n`).
 
 Combining the spectral change-of-variables theorem `TauCeti.map_jacobiSpectralChart_withDensity`
@@ -604,7 +605,7 @@ theorem lintegral_gaussianBetaPDF_eq_one {β c : ℝ} (hβ : 0 < β) (hc : 0 < c
   have hWmeas : ∀ σ, MeasurableSet (W σ) := fun σ => by
     have hpre : W σ = (fun x : Fin n → ℝ => fun i => x (σ i)) ⁻¹' {x | StrictAnti x} := rfl
     rw [hpre]
-    exact ((isOpen_strictAnti_fin n).preimage
+    exact ((isOpen_setOf_strictAnti (ι := Fin n) (Y := ℝ)).preimage
       (continuous_pi fun i => continuous_apply (σ i))).measurableSet
   have hunion : (⋃ σ : Equiv.Perm (Fin n), W σ) = {x : Fin n → ℝ | Function.Injective x} := by
     ext x
@@ -633,7 +634,8 @@ theorem lintegral_gaussianBetaPDF_eq_one {β c : ℝ} (hβ : 0 < β) (hc : 0 < c
     rw [hpre]
     calc ∫⁻ x in e ⁻¹' {x | StrictAnti x}, gaussianBetaPDF β c x
         = ∫⁻ x in e ⁻¹' {x | StrictAnti x}, gaussianBetaPDF β c (e x) :=
-          setLIntegral_congr_fun (e.measurable (isOpen_strictAnti_fin n).measurableSet)
+          setLIntegral_congr_fun
+            (e.measurable (isOpen_setOf_strictAnti (ι := Fin n) (Y := ℝ)).measurableSet)
             fun x _ => hcomp x
       _ = ∫⁻ x in {x | StrictAnti x}, gaussianBetaPDF β c x :=
           hmp.setLIntegral_comp_preimage_emb e.measurableEmbedding _ _
@@ -641,7 +643,7 @@ theorem lintegral_gaussianBetaPDF_eq_one {β c : ℝ} (hβ : 0 < β) (hc : 0 < c
       ∫⁻ x in {x : Fin n → ℝ | StrictAnti x}, gaussianBetaPDF β c x = 1 := by
     rw [← lintegral_gaussianBetaOrderedPDF_eq_one hβ hc n,
       ← lintegral_const_mul _ (measurable_gaussianBetaPDF β c n),
-      ← lintegral_indicator (isOpen_strictAnti_fin n).measurableSet]
+      ← lintegral_indicator (isOpen_setOf_strictAnti (ι := Fin n) (Y := ℝ)).measurableSet]
     refine lintegral_congr fun x => ?_
     by_cases hx : StrictAnti x
     · rw [Set.indicator_of_mem hx, gaussianBetaOrderedPDF_eq_ofReal,
