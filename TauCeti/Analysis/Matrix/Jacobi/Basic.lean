@@ -368,18 +368,11 @@ theorem det_jacobiKrylovMatrix [CommRing R] (a : Fin (n + 1) → R) (b : Fin n �
           refine Finset.prod_congr rfl fun j _ => ?_
           rw [← Finset.prod_filter, Finset.prod_const]
           congr 1
-          have hcard : (Finset.univ.filter (fun i : Fin (n + 1) => j.val < i.val)).card =
-              (Finset.Ioo j.val (n + 1)).card := by
-            refine Finset.card_bij (fun i _ => i.val) ?_ ?_ ?_
-            · intro i hi
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-              exact Finset.mem_Ioo.mpr ⟨hi, i.isLt⟩
-            · intro _ _ _ _ h; exact Fin.ext h
-            · intro m hm
-              rw [Finset.mem_Ioo] at hm
-              exact ⟨⟨m, hm.2⟩, by simp [hm.1], rfl⟩
-          rw [hcard, Nat.card_Ioo]
-          omega
+          have hfilter : (Finset.univ.filter (fun i : Fin (n + 1) => j.val < i.val)) =
+              Finset.Ioi j.castSucc := by
+            ext i; simp [Fin.lt_def]
+          rw [hfilter, Fin.card_Ioi]
+          simp
 
 end Krylov
 
@@ -617,6 +610,17 @@ def jacobiSpectralWeight (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) (k : Fin 
   ((((List.finRange (n + 1)).filter (· ≠ k)).map
       fun j => J - lam j • (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod) 0 0 /
     ∏ j ∈ Finset.univ.erase k, (lam k - lam j)
+
+/-- The spectral weight is given by the Lagrange interpolation ratio, including
+when the subdiagonal or the denominator vanishes. -/
+theorem jacobiSpectralWeight_apply (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
+    (k : Fin (n + 1)) :
+    jacobiSpectralWeight a b k =
+      ((((List.finRange (n + 1)).filter (· ≠ k)).map
+        fun j => symmJacobi a b - jacobiEigenvalues a b j •
+          (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod) 0 0 /
+        ∏ j ∈ Finset.univ.erase k, (jacobiEigenvalues a b k - jacobiEigenvalues a b j) := by
+  simp [jacobiSpectralWeight]
 
 private theorem list_prod_sub_smul_eq_aeval (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
     (k : Fin (n + 1)) :
